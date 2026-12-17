@@ -1968,11 +1968,7 @@ async def admin_callback(client, query):
                 except Exception:
                     pass
             except Exception as e:
-                err = str(e)
-                if 'user not found' in err.lower():
-                    note = "❌ שליחה נכשלה: טלגרם לא מכיר את המשתמש הזה (כנראה חסם את הבוט, או שהחשבון נמחק)."
-                else:
-                    note = f"❌ שליחה נכשלה: {err}"
+                note = f"❌ שליחה נכשלה: {e}"
             GIFT_PREM_WIZARD.pop(admin_id, None)
             await query.message.edit_caption(f"{note}", reply_markup=_back_markup('adm_stars'))
 

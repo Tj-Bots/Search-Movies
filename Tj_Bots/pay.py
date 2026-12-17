@@ -56,8 +56,8 @@ async def gift_premium_subscription(client, user_id, month_count, text=None):
         try:
             await _gift_via_http(user_id, month_count, star_count, text)
             return True
-        except Exception:
-            raise mtproto_error
+        except Exception as http_error:
+            raise Exception(f"MTProto: {mtproto_error} | HTTP: {http_error}")
 
 LIFETIME_SECONDS = 100 * 365 * 24 * 3600  # effectively forever
 LIFETIME_DISPLAY_THRESHOLD = 5 * 365 * 24 * 3600  # anything left above this shows as lifetime, not a countdown
