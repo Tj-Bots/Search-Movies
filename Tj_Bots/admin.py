@@ -85,7 +85,7 @@ PROMPTS = {
         "או שלח את המזהה (ID) אם פרטי - לדוגמה: <code>-1001234567890</code>\n"
         "(הבוט חייב להיות חבר, כאדמין עם הרשאת הזמנת משתמשים, כדי ליצור קישור הזמנה)"
     ), 'back': 'authchannel'},
-    'giftprem_target': {'label': 'בחירת משתמש למתנת פרימיום', 'prompt': "שלח את מזהה (ID) המשתמש שיקבל את הפרימיום.", 'back': 'giftprem'},
+    'giftprem_target': {'label': 'בחירת משתמש למתנת פרימיום', 'prompt': "שלח מזהה (ID) או יוזרניים (@username) של המשתמש שיקבל את הפרימיום.", 'back': 'giftprem'},
     'giveaway_target': {'label': 'בחירת ערוץ/קבוצה להגרלה', 'prompt': (
         "שלח את מזהה (ID) הערוץ/קבוצה בו תתפרסם הודעת ההגרלה.\n"
         "לדוגמה: <code>-1001234567890</code>\n"
@@ -858,10 +858,22 @@ async def admin_text_input(client, message):
         return await client.edit_message_caption(panel_chat, panel_msg, caption=f"{note}\n\n{text}", reply_markup=markup)
 
     if action == 'giftprem_target':
-        try:
+        text_in = text_in.strip()
+        if text_in.lstrip('-').isdigit():
             target_id = int(text_in)
-        except ValueError:
-            return await client.edit_message_caption(panel_chat, panel_msg, caption="❌ מזהה לא תקין.", reply_markup=_giftprem_menu_markup())
+        else:
+            try:
+                user = await client.get_users(text_in)
+                target_id = user.id
+            except Exception:
+                return await client.edit_message_caption(panel_chat, panel_msg, caption="❌ לא נמצא משתמש עם היוזרניים הזה.", reply_markup=_giftprem_menu_markup())
+        user_doc = await db.find_user(target_id)
+        if not user_doc:
+            return await client.edit_message_caption(
+                panel_chat, panel_msg,
+                caption=f"❌ המשתמש <code>{target_id}</code> מעולם לא התחיל את הבוט, ולכן טלגרם לא מאפשר לשלוח לו מתנה.\nבקש ממנו לשלוח /start לבוט ונסה שוב.",
+                reply_markup=_giftprem_menu_markup()
+            )
         GIFT_PREM_WIZARD[admin_id] = {'target': target_id}
         return await client.edit_message_caption(
             panel_chat, panel_msg, caption="⏳ <b>בחר משך זמן:</b>", reply_markup=_giftprem_duration_markup()
@@ -1956,7 +1968,11 @@ async def admin_callback(client, query):
                 except Exception:
                     pass
             except Exception as e:
-                note = f"❌ שליחה נכשלה: {e}"
+                err = str(e)
+                if 'user not found' in err.lower():
+                    note = "❌ שליחה נכשלה: טלגרם לא מכיר את המשתמש הזה (כנראה חסם את הבוט, או שהחשבון נמחק)."
+                else:
+                    note = f"❌ שליחה נכשלה: {err}"
             GIFT_PREM_WIZARD.pop(admin_id, None)
             await query.message.edit_caption(f"{note}", reply_markup=_back_markup('adm_stars'))
 
