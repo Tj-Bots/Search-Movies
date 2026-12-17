@@ -224,14 +224,14 @@ async def handle_giveaway_member_left(client, update):
 UNREACHABLE_MARKERS = ('blocked', 'not found', 'deactivated', 'chat not found', 'peer_id_invalid', 'user_id_invalid')
 
 
-async def _attempt_gift(uid, giveaway):
+async def _attempt_gift(client, uid, giveaway):
     """Tries to gift premium to uid. Returns (status, detail):
     'ok' - gifted successfully.
     'unreachable' - bot can't message this user at all (blocked/never started) - not admin-fixable.
     'held' - gift itself failed (e.g. not enough stars) - admin-fixable, needs manual retry."""
     from .pay import gift_premium_subscription
     try:
-        await gift_premium_subscription(uid, giveaway['months'], text="🎉")
+        await gift_premium_subscription(client, uid, giveaway['months'], text="🎉")
         return 'ok', None
     except Exception as e:
         err = str(e)
@@ -306,7 +306,7 @@ async def draw_giveaway(client, giveaway):
 
     while pool and (len(confirmed) + len(held)) < target:
         uid = pool.pop()
-        status, err = await _attempt_gift(uid, giveaway)
+        status, err = await _attempt_gift(client, uid, giveaway)
         if status == 'unreachable':
             continue
         if status == 'held':
@@ -356,7 +356,7 @@ async def handle_giveaway_retry_gift(client, query: CallbackQuery):
     if not giveaway:
         return await query.answer("ההגרלה לא נמצאה.", show_alert=True)
 
-    status, err = await _attempt_gift(uid, giveaway)
+    status, err = await _attempt_gift(client, uid, giveaway)
     if status != 'ok':
         return await query.message.edit_text(
             f"❌ עדיין נכשל לשלוח למנצח <code>{uid}</code>:\n{err}",

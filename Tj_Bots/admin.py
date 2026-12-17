@@ -1961,7 +1961,7 @@ async def admin_callback(client, query):
 
         async def _do_giftprem():
             try:
-                await gift_premium_subscription(target_id, months)
+                await gift_premium_subscription(client, target_id, months)
                 note = f"✅ הפרימיום נשלח ל-<code>{target_id}</code>!"
                 try:
                     await client.send_message(target_id, f"🎉 <b>קיבלת מתנה!</b>\nפרימיום לטלגרם ל-{months} חודשים 🎁")
